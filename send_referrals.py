@@ -343,10 +343,11 @@ def run_sender(
         raise RuntimeError("Could not find or open a LinkedIn Chrome tab (macOS Chrome required).")
 
     excluded = targeting.get("excluded_companies") or []
-    dedup_markers = [
-        (cand.get("name") or "").lower(),
+    custom_markers = [str(m).lower().strip() for m in (profile.get("outreach", {}).get("already_sent_markers") or []) if str(m).strip()]
+    dedup_markers = custom_markers or [
         (cand.get("email") or "").lower(),
         resume_filename.lower(),
+        f"best regards,\n{(cand.get('name') or '').lower()}",
     ]
     dm_min = float(rates.get("dm_delay_min_sec", 4.5))
     dm_max = float(rates.get("dm_delay_max_sec", 7.5))

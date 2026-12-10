@@ -1,8 +1,8 @@
 # LinkedIn Referral Engine
 
-A lightweight, **zero-dependency Python 3** pipeline that maps your 1st-degree LinkedIn connections to **live, verified job openings** across company ATS boards & LinkedIn Jobs, and generates **personalized multi-job referral outreach drafts** in Markdown and plain text.
+A lightweight, **zero-dependency Python 3** pipeline that maps your LinkedIn network to **live, verified job openings** (ATS boards, LinkedIn Jobs, YC/HN Hiring, Contract IT, and Founding Engineer roles), generates **personalized referral & Wave 2 outreach drafts**, and provides **opt-in, rate-limited Chrome helpers** for sending referral DMs (with PDF resume attachment) and founder/recruiter connection requests.
 
-> **Strict Safety Guardrail:** This tool **NEVER** sends LinkedIn messages, connection requests, or automated DMs. It only generates ready-to-review referral drafts (`output/linkedin_referral_targets.md` and `.txt`) so you stay 100% in control of every message you send.
+> **Safe-by-Default Execution:** Draft generators never touch Chrome messaging. Both `send_referrals.py` and `send_connections.py` default to `--dry-run` and require an explicit `--send` flag, include duplicate/excluded-employer guards, enforce configurable search delays (default `28–34s`), and halt immediately on LinkedIn security checkpoints or rate limits.
 
 ---
 
@@ -14,17 +14,25 @@ A lightweight, **zero-dependency Python 3** pipeline that maps your 1st-degree L
          ▼  (Option A: python3 init_profile.py --resume ... | Option B: copy-paste LLM prompt)
   candidate_profile.json   ◄── Only file a new user needs to customize
          │
-         ├──► 1. extract_connections.py   (macOS Chrome tab OR --import-csv Connections.csv)
+         ├──► 1. extract_connections.py     (macOS Chrome tab OR --import-csv Connections.csv)
          │          └─► data/connections.json
          │
-         ├──► 2. fetch_live_jobs.py       (Greenhouse, Lever, Ashby, SmartRecruiters, Workday,
-         │          │                      Eightfold, Amazon/Google/Microsoft/Oracle/Atlassian,
-         │          │                      + LinkedIn Guest Job Search & verification)
+         ├──► 2. fetch_live_jobs.py         (Greenhouse, Lever, Ashby, SmartRecruiters, Workday,
+         │          │                        Eightfold, Amazon/Google/Microsoft/Oracle/Atlassian, + LinkedIn)
          │          └─► data/live_jobs.json
          │
-         └──► 3. generate_referrals.py    (Strips Ex-companies, prioritizes alumni/peers/recruiters,
-                    │                      attaches up to 3 live job links per draft)
-                    └─► output/linkedin_referral_targets.md & .txt
+         ├──► 3a. generate_referrals.py     (1st-degree job-matched referral drafts)
+         │          └─► output/linkedin_referral_targets.md & .txt
+         │
+         ├──► 3b. generate_wave2_targets.py (Recruiters & connections even without open job links)
+         │          └─► output/linkedin_referral_targets_wave2.md & .txt
+         │
+         ├──► 4. collect_contract_founding.py (Live Founding Engineer & Contract IT roles + notes/DMs)
+         │          └─► output/contract_founding_referrals_targets.md & data/contract_founding_referrals.json
+         │
+         └──► 5. Opt-in Chrome Outreach (macOS Chrome; defaults to --dry-run, pass --send to run)
+                    ├── send_referrals.py   (Attaches resume PDF, deduplicates sent logs)
+                    └── send_connections.py (Finds recruiters/founders with ~30s search delays, sends invites)
 ```
 
 ---
@@ -167,8 +175,22 @@ python3 fetch_live_jobs.py --profile candidate_profile.json --use-browser
 python3 fetch_live_jobs.py --profile candidate_profile.json --skip-linkedin
 python3 fetch_live_jobs.py --profile candidate_profile.json --max-li-companies 25
 
-# 4. Generate referral outreach drafts
+# 4a. Generate job-matched referral drafts (Wave 1)
 python3 generate_referrals.py --profile candidate_profile.json
+
+# 4b. Generate Wave 2 outreach drafts for remaining recruiters & network contacts (no job link needed)
+python3 generate_wave2_targets.py --profile candidate_profile.json
+
+# 5. Collect live Contract IT & Founding Engineer roles + recruiter outreach drafts
+python3 collect_contract_founding.py --profile candidate_profile.json
+
+# 6a. Send referral DMs via Chrome (dry-run first, add --send to actually dispatch with PDF resume)
+python3 send_referrals.py --profile candidate_profile.json --targets output/linkedin_referral_targets.md
+python3 send_referrals.py --profile candidate_profile.json --targets output/linkedin_referral_targets.md --limit 10 --send
+
+# 6b. Send founder/recruiter connection requests with ~30s search delays (dry-run first, add --send to run)
+python3 send_connections.py --profile candidate_profile.json --search-delay-min 28 --search-delay-max 34
+python3 send_connections.py --profile candidate_profile.json --limit 25 --send
 ```
 
 ---

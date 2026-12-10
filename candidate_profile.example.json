@@ -228,11 +228,27 @@
     "role_focus_phrase": "backend and distributed systems",
     "message_template": "{greeting}\n\n{roles_block}\n\n{resume_summary}\n\n{ask_line}\n\nThanks so much for your time and help!\n\nBest regards,\n{name}\n{headline}\nLinkedIn: {linkedin_url}\nGitHub: {github_url}\nEmail: {email} | {phone}"
   },
+  "rate_limits": {
+    "dm_delay_min_sec": 4.5,
+    "dm_delay_max_sec": 7.5,
+    "search_delay_min_sec": 28.0,
+    "search_delay_max_sec": 34.0,
+    "invite_delay_min_sec": 4.5,
+    "invite_delay_max_sec": 6.8
+  },
   "paths": {
     "connections_file": "data/connections.json",
     "live_jobs_file": "data/live_jobs.json",
     "applied_tracker_csv": "data/applied_jobs_tracker.csv",
     "output_md": "output/linkedin_referral_targets.md",
-    "output_txt": "output/linkedin_referral_targets.txt"
+    "output_txt": "output/linkedin_referral_targets.txt",
+    "wave2_output_md": "output/linkedin_referral_targets_wave2.md",
+    "wave2_output_txt": "output/linkedin_referral_targets_wave2.txt",
+    "sent_log_jsonl": "data/sent_referral_messages.jsonl",
+    "sent_log_csv": "data/sent_referral_messages.csv",
+    "contract_founding_json": "data/contract_founding_referrals.json",
+    "contract_founding_md": "output/contract_founding_referrals_targets.md",
+    "connects_log_jsonl": "data/contract_founding_connects.jsonl",
+    "connects_log_csv": "data/contract_founding_connects.csv"
   }
 }

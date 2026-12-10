@@ -105,26 +105,47 @@ def run_js_on_tab(
         return decoded
 
 
-def set_tab_url(url: str, filter_url: str = "linkedin.com", timeout: float = 6.0) -> str:
-    """Navigate the auto-detected Chrome LinkedIn tab to `url`."""
+def set_tab_url(
+    url: str,
+    filter_url: str = "linkedin.com",
+    timeout: float = 6.0,
+    tab_id: Optional[str] = None,
+) -> str:
+    """Navigate an open Chrome tab (by tab_id or URL substring) to `url`."""
     if not is_macos():
         return "UNSUPPORTED_OS"
 
     esc_url = _escape_applescript_str(url)
     esc_filter = _escape_applescript_str(filter_url or "linkedin.com")
-    ascript = f'''
-    tell application "Google Chrome"
-        repeat with w in windows
-            repeat with t in tabs of w
-                if (URL of t as string) contains "{esc_filter}" then
-                    set URL of t to "{esc_url}"
-                    return "OK"
-                end if
+    if tab_id is not None:
+        esc_id = _escape_applescript_str(str(tab_id))
+        ascript = f'''
+        tell application "Google Chrome"
+            repeat with w in windows
+                repeat with t in tabs of w
+                    if ((id of t) as text) is "{esc_id}" then
+                        set URL of t to "{esc_url}"
+                        return "OK"
+                    end if
+                end repeat
             end repeat
-        end repeat
-        return "NO_TAB"
-    end tell
-    '''
+            return "NO_TAB"
+        end tell
+        '''
+    else:
+        ascript = f'''
+        tell application "Google Chrome"
+            repeat with w in windows
+                repeat with t in tabs of w
+                    if (URL of t as string) contains "{esc_filter}" then
+                        set URL of t to "{esc_url}"
+                        return "OK"
+                    end if
+                end repeat
+            end repeat
+            return "NO_TAB"
+        end tell
+        '''
     p = subprocess.Popen(
         ["osascript"],
         stdin=subprocess.PIPE,
@@ -137,6 +158,46 @@ def set_tab_url(url: str, filter_url: str = "linkedin.com", timeout: float = 6.0
     except Exception:
         p.kill()
         return "ERR"
+
+
+def find_or_open_tab(
+    filter_url: str = "linkedin.com",
+    initial_url: str = "https://www.linkedin.com/feed/",
+    timeout: float = 6.0,
+) -> Optional[str]:
+    """Return the Chrome tab ID matching `filter_url`, or open one in the front window."""
+    if not is_macos():
+        return None
+    esc_filter = _escape_applescript_str(filter_url or "linkedin.com")
+    esc_init = _escape_applescript_str(initial_url)
+    ascript = f'''
+    tell application "Google Chrome"
+        repeat with w in windows
+            repeat with t in tabs of w
+                if (URL of t as string) contains "{esc_filter}" then
+                    return (id of t) as text
+                end if
+            end repeat
+        end repeat
+        tell front window
+            set nt to make new tab with properties {{URL:"{esc_init}"}}
+            return (id of nt) as text
+        end tell
+    end tell
+    '''
+    p = subprocess.Popen(
+        ["osascript"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    try:
+        out, _ = p.communicate(input=ascript.encode("utf-8"), timeout=timeout)
+        val = out.decode("utf-8", errors="replace").strip()
+        return val if val else None
+    except Exception:
+        p.kill()
+        return None
 
 
 def detect_linkedin_tab(filter_url: str = "linkedin.com") -> Optional[str]:

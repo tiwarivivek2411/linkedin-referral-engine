@@ -10,10 +10,12 @@ data/
 output/
 all_linkedin_connections.json
 live_referral_jobs*.json
-linkedin_referral_targets.md
-linkedin_referral_targets.txt
-applied_jobs_tracker.csv
-Connections.csv
+linkedin_referral_targets*.md
+linkedin_referral_targets*.txt
+contract_founding_referrals*
+*.csv
+*.jsonl
+*.pdf
 
 # Python artifacts
 __pycache__/

@@ -9,10 +9,14 @@ if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
 
 import config_loader
+import collect_contract_founding
 import extract_connections
 import fetch_live_jobs
 import generate_referrals
+import generate_wave2_targets
 import init_profile
+import send_connections
+import send_referrals
 
 
 class TestLinkedinReferralEngine(unittest.TestCase):
@@ -256,6 +260,59 @@ class TestLinkedinReferralEngine(unittest.TestCase):
         self.assertEqual(len(wd), 1)
         self.assertEqual(wd[0]["job_id"], "Req ID: JR123456")
         self.assertEqual(wd[0]["job_url"], "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/SF/SMTS_JR123456")
+
+    def test_wave2_generation_skips_excluded_students_and_sent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prof = json.loads(json.dumps(self.profile))
+            prof["paths"] = {
+                "connections_file": os.path.join(tmp, "connections.json"),
+                "sent_log_jsonl": os.path.join(tmp, "sent.jsonl"),
+                "wave2_output_md": os.path.join(tmp, "wave2.md"),
+                "wave2_output_txt": os.path.join(tmp, "wave2.txt"),
+            }
+            prof_file = os.path.join(tmp, "profile.json")
+            with open(prof_file, "w") as f:
+                json.dump(prof, f)
+
+            conns = [
+                {"name": "Pat Recruiter", "headline": "Technical Recruiter @ Stripe", "profile_url": "https://www.linkedin.com/in/pat-recruiter"},
+                {"name": "Excluded Emp", "headline": "Software Engineer @ Acme Cloud", "profile_url": "https://www.linkedin.com/in/ex-emp"},
+                {"name": "Student User", "headline": "B.Tech Student pursuing CS", "profile_url": "https://www.linkedin.com/in/student"},
+                {"name": "Already Sent", "headline": "Backend Engineer @ Uber", "profile_url": "https://www.linkedin.com/in/already-sent"},
+            ]
+            with open(os.path.join(tmp, "connections.json"), "w") as f:
+                json.dump(conns, f)
+            with open(os.path.join(tmp, "sent.jsonl"), "w") as f:
+                f.write(json.dumps({"profile_url": "https://www.linkedin.com/in/already-sent", "status": "CONFIRMED_SENT"}) + "\n")
+
+            res = generate_wave2_targets.generate_wave2(prof_file)
+            self.assertEqual(res["total"], 1)
+            self.assertEqual(res["stats"]["excluded_company"], 1)
+            self.assertEqual(res["stats"]["student_or_jobseeker"], 1)
+            self.assertEqual(res["stats"]["already_sent_or_missing_url"], 1)
+            parsed = send_referrals.parse_targets_from_md(res["out_md"])
+            self.assertEqual(len(parsed), 1)
+            self.assertEqual(parsed[0]["name"], "Pat Recruiter")
+
+    def test_contract_founding_hn_parser_and_drafts(self):
+        comment = {
+            "id": 99999,
+            "text": "AcmeAI | Founding Backend Engineer | REMOTE (Worldwide) | Full-time<p>Apply: https://jobs.ashbyhq.com/acmeai/1234 founders@acme.ai",
+        }
+        parsed = collect_contract_founding.parse_hn_comment(comment, "HN (2026-12)", ["Remote"])
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["company"], "AcmeAI")
+        self.assertEqual(parsed["category"], "Founding Engineer")
+        self.assertEqual(parsed["geo_tier"], "Global Remote / Visa")
+
+        note = collect_contract_founding.make_connect_note("AcmeAI", "Founding Backend Engineer", "Founding Engineer", self.profile, "Pat")
+        self.assertLessEqual(len(note), 295)
+        self.assertIn("Alex", note)
+
+        queries = send_connections.build_search_queries("AcmeAI.ai", "Founding Engineer", named_hint="Pat Doe", search_limited=False)
+        self.assertEqual(queries[0], "Pat Doe AcmeAI")
+        self.assertIn("Founder", queries[1])
+        self.assertEqual(float(self.profile["rate_limits"]["search_delay_min_sec"]), 28.0)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,30 @@
+# Private candidate profile and personal data (NEVER commit to public repo)
+candidate_profile.json
+*.local.json
+.env
+cookies.json
+linkedin_cookies.json
+
+# Generated personal datasets and outreach drafts
+data/
+output/
+all_linkedin_connections.json
+live_referral_jobs*.json
+linkedin_referral_targets.md
+linkedin_referral_targets.txt
+applied_jobs_tracker.csv
+Connections.csv
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

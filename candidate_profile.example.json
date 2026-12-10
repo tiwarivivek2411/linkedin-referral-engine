@@ -1,0 +1,238 @@
+{
+  "candidate": {
+    "name": "Alex Rivera",
+    "headline": "B.S., Computer Science, State University '22 | 3.5 YOE Backend & Distributed Systems Engineer",
+    "degree": "B.S., Computer Science, State University '22",
+    "experience_years": 3.5,
+    "linkedin_url": "https://www.linkedin.com/in/alex-rivera-example/",
+    "github_url": "https://github.com/alexrivera-example",
+    "email": "alex.rivera@example.com",
+    "phone": "+1-555-0100",
+    "resume_path": "data/resume.pdf",
+    "past_companies": [
+      {
+        "company": "Acme Cloud",
+        "role": "Software Engineer II",
+        "start": "Jul 2024",
+        "end": "Present"
+      },
+      {
+        "company": "Nimbus Payments",
+        "role": "Software Engineer",
+        "start": "Jun 2022",
+        "end": "Jun 2024"
+      }
+    ],
+    "skills": [
+      "Java",
+      "Go",
+      "Python",
+      "TypeScript",
+      "Spring Boot",
+      "Kafka",
+      "PostgreSQL",
+      "Redis",
+      "DynamoDB",
+      "Kubernetes",
+      "AWS"
+    ],
+    "resume_summary": "I have ~3.5 years of backend and distributed systems experience across Acme Cloud (Jul 2024 – Present) and Nimbus Payments (Jun 2022 – Jun 2024). My recent work includes designing event-driven payment pipelines (Kafka, AWS Lambda, DynamoDB idempotent state machines) and scaling high-throughput Java and Go microservices on Kubernetes."
+  },
+  "targeting": {
+    "excluded_companies": [
+      "Acme Cloud"
+    ],
+    "target_role_keywords": [
+      "software engineer",
+      "software developer",
+      "software development engineer",
+      "sde",
+      "backend",
+      "back-end",
+      "distributed systems",
+      "platform engineer",
+      "infrastructure engineer",
+      "systems engineer",
+      "api engineer",
+      "java",
+      "golang",
+      "python",
+      "node.js",
+      "full-stack",
+      "fullstack"
+    ],
+    "excluded_title_keywords": [
+      "intern",
+      "internship",
+      "co-op",
+      "apprentice",
+      "trainee",
+      "university",
+      "campus",
+      "new grad",
+      "phd",
+      "early career",
+      "principal",
+      "distinguished",
+      "fellow",
+      "director",
+      "vp",
+      "vice president",
+      "head of",
+      "engineering manager",
+      "product manager",
+      "program manager",
+      "project manager",
+      "frontend",
+      "front-end",
+      "ui engineer",
+      "ios",
+      "android",
+      "flutter",
+      "react native",
+      "mobile",
+      "qa",
+      "quality assurance",
+      "sdet",
+      "test engineer",
+      "support engineer",
+      "embedded",
+      "firmware",
+      "hardware",
+      "sales",
+      "marketing",
+      "recruiter",
+      "hr",
+      "finance",
+      "legal",
+      "analyst",
+      "data scientist",
+      "devops",
+      "sre",
+      "site reliability",
+      "staff",
+      "architect",
+      "tech lead",
+      "technical lead",
+      "manager"
+    ],
+    "preferred_title_keywords": [
+      "backend",
+      "back-end",
+      "distributed",
+      "microservices",
+      "platform",
+      "infrastructure",
+      "java",
+      "spring",
+      "kafka",
+      "aws",
+      "go",
+      "golang"
+    ],
+    "target_locations": [
+      "San Francisco",
+      "Seattle",
+      "New York",
+      "Austin",
+      "United States",
+      "USA",
+      "Remote"
+    ],
+    "excluded_locations": [
+      "India",
+      "London",
+      "UK",
+      "United Kingdom",
+      "Germany",
+      "Singapore",
+      "Poland",
+      "Ireland"
+    ],
+    "max_years_required": 6,
+    "max_jobs_per_company": 4,
+    "max_jobs_in_draft": 3,
+    "linkedin_job_search_location": "United States",
+    "linkedin_job_search_queries": [
+      "Software Engineer Backend",
+      "Software Engineer Distributed Systems"
+    ]
+  },
+  "networking": {
+    "alumni_schools": [
+      {
+        "label": "State University",
+        "patterns": ["state university", "state univ"],
+        "priority_boost": 40,
+        "synergy_label": "State University Alumni Network",
+        "greeting": "Reaching out from the State University alumni network—awesome to see your work at {company}!"
+      }
+    ],
+    "alumni_companies": [
+      {
+        "label": "Nimbus Payments",
+        "patterns": ["nimbus payments", "nimbus"],
+        "priority_boost": 30,
+        "synergy_label": "Ex-Nimbus Payments Network",
+        "greeting": "Connecting as a fellow Nimbus Payments alumnus—great seeing what you're building at {company}."
+      }
+    ],
+    "company_aliases": {
+      "acme": "Acme Cloud",
+      "nimbus": "Nimbus Payments"
+    },
+    "extra_sweep_keywords": [
+      "State University",
+      "Nimbus Payments",
+      "Backend",
+      "Distributed Systems",
+      "Engineering Manager",
+      "Technical Recruiter"
+    ],
+    "geo_urns": {
+      "US": "103644278",
+      "San_Francisco_Bay_Area": "90000084",
+      "Seattle": "104116203",
+      "New_York": "102571732"
+    }
+  },
+  "ats_boards": {
+    "custom": {
+      "amazon_jobs": {
+        "enabled": true,
+        "country": "USA",
+        "loc_query": "United States",
+        "queries": ["Software Development Engineer II", "Software Development Engineer Backend"]
+      },
+      "microsoft_careers": {
+        "enabled": true,
+        "location": "United States",
+        "queries": ["Software Engineer II", "Software Engineer Backend"]
+      },
+      "oracle_careers": {
+        "enabled": false,
+        "location_id": "",
+        "queries": ["Software Developer"]
+      },
+      "google_careers": {
+        "enabled": true,
+        "location": "United States",
+        "queries": ["Software Engineer Backend", "Software Engineer III"]
+      },
+      "atlassian_careers": {
+        "enabled": true
+      }
+    }
+  },
+  "outreach": {
+    "role_focus_phrase": "backend and distributed systems",
+    "message_template": "{greeting}\n\n{roles_block}\n\n{resume_summary}\n\n{ask_line}\n\nThanks so much for your time and help!\n\nBest regards,\n{name}\n{headline}\nLinkedIn: {linkedin_url}\nGitHub: {github_url}\nEmail: {email} | {phone}"
+  },
+  "paths": {
+    "connections_file": "data/connections.json",
+    "live_jobs_file": "data/live_jobs.json",
+    "applied_tracker_csv": "data/applied_jobs_tracker.csv",
+    "output_md": "output/linkedin_referral_targets.md",
+    "output_txt": "output/linkedin_referral_targets.txt"
+  }
+}

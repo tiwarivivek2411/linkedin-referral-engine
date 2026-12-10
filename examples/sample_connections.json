@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Jordan Lee",
+    "url": "https://www.linkedin.com/in/jordan-lee-example",
+    "headline": "Senior Software Engineer @ Databricks | State University '20",
+    "location": "San Francisco, CA, United States"
+  },
+  {
+    "name": "Priya Patel",
+    "url": "https://www.linkedin.com/in/priya-patel-example",
+    "headline": "Staff Engineer @ Stripe | Ex-Nimbus Payments",
+    "location": "Seattle, WA, United States"
+  },
+  {
+    "name": "Sam Chen",
+    "url": "https://www.linkedin.com/in/sam-chen-example",
+    "headline": "Software Engineering Intern @ Stripe | State University CS '27",
+    "location": "San Francisco, CA, United States"
+  },
+  {
+    "name": "Maya Kim",
+    "url": "https://www.linkedin.com/in/maya-kim-example",
+    "headline": "Technical Recruiter @ Databricks | Ex-Google",
+    "location": "United States"
+  },
+  {
+    "name": "Chris Taylor",
+    "url": "https://www.linkedin.com/in/chris-taylor-example",
+    "headline": "Senior Backend Engineer @ Acme Cloud",
+    "location": "Remote, United States"
+  },
+  {
+    "name": "Taylor Brooks",
+    "url": "https://www.linkedin.com/in/taylor-brooks-example",
+    "headline": "Exploring New Opportunities | Ex-Stripe | Ex-Databricks",
+    "location": "New York, NY, United States"
+  }
+]

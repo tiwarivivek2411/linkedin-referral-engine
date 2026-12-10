@@ -1,0 +1,40 @@
+{
+  "Databricks": [
+    {
+      "score": 95,
+      "role": "Senior Software Engineer - Backend Infrastructure",
+      "job_id": "Greenhouse ID: 7000001",
+      "job_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=7000001",
+      "location": "San Francisco, CA",
+      "source": "Greenhouse ATS (databricks, Example)"
+    },
+    {
+      "score": 80,
+      "role": "Software Engineer - Distributed Systems",
+      "job_id": "Greenhouse ID: 7000002",
+      "job_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=7000002",
+      "location": "Seattle, WA",
+      "source": "Greenhouse ATS (databricks, Example)"
+    }
+  ],
+  "Stripe": [
+    {
+      "score": 90,
+      "role": "Software Engineer, Core Payments Infrastructure",
+      "job_id": "Greenhouse ID: 8000001",
+      "job_url": "https://stripe.com/jobs/search?gh_jid=8000001",
+      "location": "San Francisco, CA / Remote",
+      "source": "Greenhouse ATS (stripe, Example)"
+    }
+  ],
+  "Acme Cloud": [
+    {
+      "score": 85,
+      "role": "Software Engineer II - Platform",
+      "job_id": "Greenhouse ID: 9000001",
+      "job_url": "https://boards.greenhouse.io/acme/jobs/9000001",
+      "location": "Remote",
+      "source": "Example ATS"
+    }
+  ]
+}

@@ -125,15 +125,33 @@ def _match_rule(headline: str, rules: List[Dict[str, Any]]) -> Optional[Dict[str
 
 def classify_connection(conn: Dict[str, Any], profile: Dict[str, Any]) -> Dict[str, Any]:
     headline = conn.get("headline", "") or ""
+    sh = strip_ex_clauses(headline)
+    segments = [s.strip() for s in re.split(r"[|•·—\n]|/{2,}", sh) if s.strip()]
+    primary_seg = segments[0] if segments else sh
     net_cfg = profile.get("networking", {})
 
     school_match = _match_rule(headline, net_cfg.get("alumni_schools", []))
     comp_match = _match_rule(headline, net_cfg.get("alumni_companies", []))
 
-    is_intern = bool(re.search(r"\b(intern|incoming|student|undergrad|pre-final|final year|class of)\b", headline, re.I))
-    is_recruiter = bool(re.search(r"recruiter|talent|hiring|hr\b|people operations|sourcing", headline, re.I))
-    is_lead = bool(re.search(r"director|vp\b|vice president|head of|manager|principal|founder|cto|leader", headline, re.I)) and not is_recruiter
-    is_eng = bool(re.search(r"\b(sde|swe|software|backend|developer|engineer|mts|smts|architect|ai|ml)\b", headline, re.I)) and not is_recruiter
+    recruiter_re = r"recruiter|talent|hiring|hr\b|people operations|sourcing"
+    lead_re = r"director|vp\b|vice president|head of|manager|principal|founder|cto|leader"
+    eng_re = r"\b(sde|swe|software|backend|developer|engineer|mts|smts|architect|ai|ml)\b"
+    intern_re = r"\b(intern|incoming|student|undergrad|pre-final|final year|class of)\b"
+
+    is_recruiter = bool(re.search(recruiter_re, sh, re.I))
+    is_lead = bool(re.search(lead_re, sh, re.I)) and not is_recruiter
+    is_eng = bool(re.search(eng_re, sh, re.I)) and not is_recruiter
+
+    has_fulltime_primary = bool(
+        re.search(f"(?:{eng_re}|{lead_re}|{recruiter_re})", primary_seg, re.I)
+        and not re.search(intern_re, primary_seg, re.I)
+    )
+    if re.search(intern_re, primary_seg, re.I) or re.search(r"\b(incoming|pre-final|final year)\b", sh, re.I):
+        is_intern = True
+    elif has_fulltime_primary:
+        is_intern = False
+    else:
+        is_intern = bool(re.search(intern_re, sh, re.I))
 
     prio = 0
     if not is_intern:
@@ -271,15 +289,14 @@ def generate_draft(
     cleaned_lines = []
     for line in rendered.splitlines():
         stripped = line.strip()
-        if stripped in ("GitHub:", "LinkedIn:", "Email:", "Email: |", "Email:  |"):
+        if re.match(r"^(GitHub|LinkedIn|Email|Phone):\s*\|?$", stripped):
+            continue
+        m_empty_email = re.match(r"^Email:\s*\|\s*(.+)$", stripped)
+        if m_empty_email:
+            cleaned_lines.append("Email: " + m_empty_email.group(1).strip())
             continue
         if stripped.startswith("Email:") and stripped.endswith("|"):
-            stripped = stripped.rstrip("|").strip()
-            cleaned_lines.append(stripped)
-            continue
-        if stripped.startswith("Email: |"):
-            stripped = "Email: " + stripped.split("|", 1)[1].strip()
-            cleaned_lines.append(stripped)
+            cleaned_lines.append(stripped.rstrip("|").strip())
             continue
         cleaned_lines.append(line.rstrip())
     return "\n".join(cleaned_lines).strip()

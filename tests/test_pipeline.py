@@ -181,11 +181,81 @@ class TestLinkedinReferralEngine(unittest.TestCase):
             parsed = init_profile.parse_resume_to_profile(text, self.example_profile_path)
             self.assertEqual(parsed["candidate"]["name"], "Taylor Morgan")
             self.assertEqual(parsed["candidate"]["email"], "taylor@example.com")
+            self.assertIn("B.S., Computer Science, Example Institute of Technology", parsed["candidate"]["degree"])
             self.assertIn("Python", parsed["candidate"]["skills"])
             self.assertIn("Kafka", parsed["candidate"]["skills"])
             self.assertEqual(parsed["targeting"]["excluded_companies"], [])
         finally:
             os.remove(tex_path)
+
+    def test_init_profile_short_social_handles_and_geo_urn_override(self):
+        pdf_like_text = (
+            "Taylor Morgan\n"
+            "taylor@example.com  linkedin/taylor-morgan-123  github/taylormorgan\n"
+            "B.S., Computer Science, State University [2018 - 2022]\n"
+            "Skills: Java, Python, Kafka\n"
+        )
+        parsed = init_profile.parse_resume_to_profile(pdf_like_text, self.example_profile_path)
+        self.assertEqual(parsed["candidate"]["linkedin_url"], "https://www.linkedin.com/in/taylor-morgan-123/")
+        self.assertEqual(parsed["candidate"]["github_url"], "https://github.com/taylormorgan")
+        # Example profile specifies US geo_urns only; loader should not pollute with India/EU defaults
+        self.assertEqual(
+            set(self.profile["networking"]["geo_urns"].keys()),
+            {"US", "San_Francisco_Bay_Area", "Seattle", "New_York"},
+        )
+
+    def test_ex_intern_classification_and_empty_email_template_cleanup(self):
+        ex_intern = {
+            "name": "Morgan Lee",
+            "headline": "SDE2 at Databricks | Ex Software Intern at Stripe | State University '23",
+            "url": "https://www.linkedin.com/in/morgan-lee",
+        }
+        meta = generate_referrals.classify_connection(ex_intern, self.profile)
+        self.assertFalse(meta["is_intern"])
+        self.assertGreaterEqual(meta["prio"], 100)
+
+        former_then_intern = {
+            "name": "Casey Kim",
+            "headline": "MTS @ Salesforce | Formerly at Quad4 | Intern @ Oracle",
+            "url": "https://www.linkedin.com/in/casey-kim",
+        }
+        meta2 = generate_referrals.classify_connection(former_then_intern, self.profile)
+        self.assertFalse(meta2["is_intern"])
+
+        prof_no_email = json.loads(json.dumps(self.profile))
+        prof_no_email["candidate"]["email"] = ""
+        prof_no_email["candidate"]["github_url"] = ""
+        draft = generate_referrals.generate_draft(
+            ex_intern,
+            "Databricks",
+            [{"role": "SDE II", "job_id": "GH 1", "location": "SF", "job_url": "https://example.com/1"}],
+            meta,
+            prof_no_email,
+        )
+        self.assertNotIn("Email:  |", draft)
+        self.assertNotIn("GitHub:", draft)
+        self.assertIn("Email: +1-555-0100", draft)
+
+    def test_workday_parser_url_joining(self):
+        wd = fetch_live_jobs.parse_workday_jobs(
+            "Salesforce",
+            "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/",
+            {
+                "jobPostings": [
+                    {
+                        "title": "Software Engineering SMTS - Backend",
+                        "locationsText": "San Francisco, CA",
+                        "bulletFields": ["JR123456"],
+                        "externalPath": "/job/SF/SMTS_JR123456",
+                    }
+                ]
+            },
+            self.profile["targeting"],
+            "2026-12-10",
+        )
+        self.assertEqual(len(wd), 1)
+        self.assertEqual(wd[0]["job_id"], "Req ID: JR123456")
+        self.assertEqual(wd[0]["job_url"], "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/SF/SMTS_JR123456")
 
 
 if __name__ == "__main__":

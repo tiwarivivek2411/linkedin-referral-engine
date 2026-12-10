@@ -24,6 +24,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
+from chrome_bridge import detect_linkedin_tab, run_js_on_tab, set_tab_url
 from config_loader import load_profile
 from generate_referrals import parse_current_company
 
@@ -54,14 +55,22 @@ def get_json(url: str, timeout: int = 12) -> Any:
     return json.loads(get_text(url, timeout=timeout))
 
 
-def post_json(url: str, payload: Dict[str, Any], timeout: int = 12) -> Any:
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={**DEFAULT_HEADERS, "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="ignore"))
+def post_json(url: str, payload: Dict[str, Any], timeout: int = 12, retries: int = 3) -> Any:
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={**DEFAULT_HEADERS, "Content-Type": "application/json", "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8", errors="ignore"))
+        except Exception as exc:
+            if "429" in str(exc) and attempt < retries - 1:
+                time.sleep(3.5 * (attempt + 1))
+            else:
+                raise
+    return {}
 
 
 def _compile_word_pattern(terms: List[str]) -> Optional[re.Pattern]:
@@ -238,11 +247,13 @@ def parse_workday_jobs(company: str, base_url: str, payload: Dict[str, Any], tar
         req_id = next((b for b in bullets if re.match(r"^(JR|REF|R|JREQ)\d+", str(b), re.I)), bullets[-1] if bullets else "Req")
         s = score_job_fit(title, loc, targeting)
         if s > 0:
+            ext = j.get("externalPath", "")
+            job_url = base_url.rstrip("/") + "/" + ext.lstrip("/") if ext else base_url.rstrip("/")
             out.append({
                 "score": s,
                 "role": title,
                 "job_id": f"Req ID: {req_id}",
-                "job_url": base_url.rstrip("/") + j.get("externalPath", ""),
+                "job_url": job_url,
                 "location": loc,
                 "source": f"{company} Workday ({today})",
             })
@@ -307,8 +318,8 @@ def fetch_ats_boards(profile: Dict[str, Any], today: str) -> Dict[str, List[Dict
             continue
         for q in wd.get("queries") or ["Software Engineer"]:
             try:
-                time.sleep(0.8)
-                d = post_json(wd["api_url"], {"appliedFacets": {}, "limit": 25, "offset": 0, "searchText": q})
+                time.sleep(1.5)
+                d = post_json(wd["api_url"], {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": q})
                 add_all(comp, parse_workday_jobs(comp, wd["base_url"], d, targeting, today))
             except Exception as exc:
                 print(f"[WD ERR] {comp}: {exc}")
@@ -429,7 +440,11 @@ def fetch_ats_boards(profile: Dict[str, Any], today: str) -> Dict[str, List[Dict
                 html = get_text(url)
                 jobs = []
                 for _, jid, slug in re.findall(r'"(jobs/results/(\d+)-([^"?]+)\?[^"]*)"', html):
-                    title_guess = re.sub(r"\bIii\b", "III", re.sub(r"\bIi\b", "II", slug.replace("-", " ").title()))
+                    title_guess = slug.replace("-", " ").title()
+                    title_guess = re.sub(r"\bIii\b", "III", re.sub(r"\bIi\b", "II", title_guess))
+                    title_guess = re.sub(r"\bSecurityprivacy\b", "Security & Privacy", title_guess)
+                    title_guess = re.sub(r"\bGtech\b", "gTech", title_guess)
+                    title_guess = re.sub(r"\b(Ai|Ml|Api|Sde)\b", lambda m: m.group(1).upper(), title_guess)
                     s = score_job_fit(title_guess, loc_label, targeting)
                     if s > 0:
                         jobs.append({
@@ -545,6 +560,78 @@ def search_linkedin_guest(company: str, targeting: Dict[str, Any], today: str) -
     return out
 
 
+def search_linkedin_browser(
+    company: str,
+    targeting: Dict[str, Any],
+    today: str,
+    filter_url: str = "linkedin.com",
+) -> List[Dict[str, Any]]:
+    """Read-only Chrome browser fallback for LinkedIn Jobs search (macOS)."""
+    loc = targeting.get("linkedin_job_search_location") or ""
+    queries = targeting.get("linkedin_job_search_queries") or ["Software Engineer"]
+    seen_jids = set()
+    cands: List[Tuple[int, str, str, str]] = []
+
+    for base_q in queries[:2]:
+        full_q = f"{company} {base_q}".strip()
+        url = (
+            "https://www.linkedin.com/jobs/search/"
+            f"?keywords={urllib.parse.quote(full_q)}&location={urllib.parse.quote(loc)}&f_TPR=r2592000"
+        )
+        if set_tab_url(url, filter_url=filter_url) != "OK":
+            break
+        time.sleep(2.5)
+        js = r"""
+        const cards = Array.from(document.querySelectorAll('li[data-occludable-job-id], div.job-card-container, a[href*="/jobs/view/"]'));
+        const seen = new Set();
+        const out = [];
+        for (const el of cards) {
+            const link = el.tagName === 'A' ? el : el.querySelector('a[href*="/jobs/view/"]');
+            if (!link) continue;
+            const m = (link.href || '').match(/\/jobs\/view\/(\d+)/);
+            if (!m || seen.has(m[1])) continue;
+            seen.add(m[1]);
+            const card = el.closest('li, div.job-card-container') || el;
+            const lines = (card.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
+            const title = (link.innerText || lines[0] || '').trim();
+            const company = lines[1] || '';
+            const location = lines[2] || '';
+            if (title) out.push({ jid: m[1], title, company, location });
+        }
+        return out;
+        """
+        rows = run_js_on_tab(js, filter_url=filter_url)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            jid = str(row.get("jid") or "")
+            title = (row.get("title") or "").strip()
+            comp_found = (row.get("company") or "").strip()
+            job_loc = (row.get("location") or "").strip()
+            if not jid or jid in seen_jids:
+                continue
+            if comp_found and company.lower() not in comp_found.lower():
+                continue
+            s = score_job_fit(title, job_loc, targeting)
+            if s > 0:
+                seen_jids.add(jid)
+                cands.append((s, jid, title, job_loc))
+
+    cands.sort(key=lambda x: x[0], reverse=True)
+    return [
+        {
+            "score": s,
+            "role": title,
+            "job_id": f"LinkedIn Job ID: {jid}",
+            "job_url": f"https://www.linkedin.com/jobs/view/{jid}/",
+            "apply_url": "",
+            "location": job_loc,
+            "source": f"LinkedIn Browser Jobs ({today})",
+        }
+        for s, jid, title, job_loc in cands[:3]
+    ]
+
+
 def dedupe_and_cap(jobs_dict: Dict[str, List[Dict[str, Any]]], max_per_company: int) -> Dict[str, List[Dict[str, Any]]]:
     final: Dict[str, List[Dict[str, Any]]] = {}
     for comp, jobs in jobs_dict.items():
@@ -581,14 +668,16 @@ def discover_network_companies(profile: Dict[str, Any]) -> List[str]:
 def main():
     parser = argparse.ArgumentParser(description="Fetch live multi-job openings across ATS portals and LinkedIn Jobs.")
     parser.add_argument("--profile", default=None, help="Path to candidate_profile.json")
-    parser.add_argument("--skip-linkedin", action="store_true", help="Only query direct ATS/career portals (skip LinkedIn guest search)")
-    parser.add_argument("--max-li-companies", type=int, default=35, help="Max network companies to query via LinkedIn guest search")
+    parser.add_argument("--skip-linkedin", action="store_true", help="Only query direct ATS/career portals (skip LinkedIn search)")
+    parser.add_argument("--use-browser", action="store_true", help="Use open Chrome LinkedIn tab (macOS) instead of guest API for Phase 2")
+    parser.add_argument("--max-li-companies", type=int, default=35, help="Max network companies to query via LinkedIn search")
     args = parser.parse_args()
 
     profile = load_profile(args.profile)
     today = datetime.date.today().isoformat()
     out_file = profile["_resolved_paths"]["live_jobs_file"]
     max_per_company = int(profile["targeting"].get("max_jobs_per_company") or 4)
+    filter_url = profile.get("browser", {}).get("chrome_url_filter", "linkedin.com")
 
     print("Phase 1: Querying direct ATS & company career APIs...")
     jobs_dict = fetch_ats_boards(profile, today)
@@ -596,10 +685,16 @@ def main():
     print(f"Phase 1 complete: {len(jobs_dict)} companies with matching openings.")
 
     if not args.skip_linkedin:
+        use_browser = args.use_browser
+        if use_browser and not detect_linkedin_tab(filter_url=filter_url):
+            print("[WARN] --use-browser requested, but no Chrome LinkedIn tab was detected. Falling back to LinkedIn Guest API.")
+            use_browser = False
+
         network_companies = discover_network_companies(profile)
         if not network_companies:
             network_companies = sorted(set(profile["networking"]["company_aliases"].values()))
-        print(f"Phase 2: Querying LinkedIn Guest Jobs for up to {args.max_li_companies} network companies...")
+        mode_label = "Chrome Browser" if use_browser else "LinkedIn Guest API"
+        print(f"Phase 2: Querying {mode_label} for up to {args.max_li_companies} network companies...")
         checked = 0
         for comp in network_companies:
             if len(jobs_dict.get(comp, [])) >= 2:
@@ -607,7 +702,10 @@ def main():
             if checked >= args.max_li_companies:
                 break
             checked += 1
-            hits = search_linkedin_guest(comp, profile["targeting"], today)
+            if use_browser:
+                hits = search_linkedin_browser(comp, profile["targeting"], today, filter_url=filter_url)
+            else:
+                hits = search_linkedin_guest(comp, profile["targeting"], today)
             if hits:
                 jobs_dict.setdefault(comp, []).extend(hits)
                 jobs_dict = dedupe_and_cap(jobs_dict, max_per_company)

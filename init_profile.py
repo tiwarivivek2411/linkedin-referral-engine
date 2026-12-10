@@ -50,10 +50,12 @@ def read_resume_text(path: str) -> str:
         text = re.sub(r"%.*", "", text)
         text = re.sub(r"\\href\{([^}]*)\}\{([^}]*)\}", r"\2 (\1)", text)
         text = re.sub(r"\\(?:textbf|textit|bf|it|emph)\{([^}]*)\}", r"\1", text)
+        text = re.sub(r"\{\\(?:bf|it|em|sc|tt)\s+([^}]*)\}", r"\1", text)
         text = re.sub(r"\\(?:name)\{([^}]*)\}", r"NAME: \1\n", text)
         text = re.sub(r"\\\\", "\n", text)
         text = re.sub(r"\\[a-zA-Z]+\*?(?:\[[^\]]*\])?", " ", text)
         text = text.replace("{", " ").replace("}", " ")
+        text = re.sub(r"\s+([,.;:])", r"\1", text)
     return text
 
 
@@ -69,7 +71,9 @@ def parse_resume_to_profile(text: str, base_example_path: str) -> Dict[str, Any]
     email_m = re.search(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", full_text)
     phone_m = re.search(r"(\+?\d[\d\s\-]{8,15}\d)", full_text)
     li_m = re.search(r"(https?://(?:www\.)?linkedin\.com/in/[A-Za-z0-9\-_%]+/?|linkedin\.com/in/[A-Za-z0-9\-_%]+/?)", full_text, re.I)
+    li_short_m = re.search(r"\blinkedin/([A-Za-z0-9\-_%]{3,})", full_text, re.I) if not li_m else None
     gh_m = re.search(r"(https?://(?:www\.)?github\.com/[A-Za-z0-9\-_]+/?|github\.com/[A-Za-z0-9\-_]+/?)", full_text, re.I)
+    gh_short_m = re.search(r"\bgithub/([A-Za-z0-9\-_]{2,})", full_text, re.I) if not gh_m else None
 
     name = ""
     for line in clean_lines[:10]:
@@ -105,11 +109,15 @@ def parse_resume_to_profile(text: str, base_example_path: str) -> Dict[str, Any]
     if li_m:
         li_u = li_m.group(1)
         cand["linkedin_url"] = li_u if li_u.startswith("http") else f"https://www.{li_u}"
+    elif li_short_m:
+        cand["linkedin_url"] = f"https://www.linkedin.com/in/{li_short_m.group(1)}/"
     else:
         cand["linkedin_url"] = "https://www.linkedin.com/in/your-profile/"
     if gh_m:
         gh_u = gh_m.group(1)
         cand["github_url"] = gh_u if gh_u.startswith("http") else f"https://{gh_u}"
+    elif gh_short_m:
+        cand["github_url"] = f"https://github.com/{gh_short_m.group(1)}"
     else:
         cand["github_url"] = ""
     if degree:
@@ -152,6 +160,9 @@ def main():
     profile = parse_resume_to_profile(text, example_path)
     profile["candidate"]["resume_path"] = os.path.abspath(args.resume)
 
+    out_dir = os.path.dirname(os.path.abspath(args.out))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(profile, f, indent=2, ensure_ascii=False)
 

@@ -142,6 +142,11 @@ def load_profile(profile_path: Optional[str] = None, allow_example_fallback: boo
 
     merged = _deep_merge(defaults, raw)
 
+    # If user explicitly provided non-empty geo_urns, don't mix in unrelated default regions
+    raw_geo = (raw.get("networking") or {}).get("geo_urns")
+    if isinstance(raw_geo, dict) and raw_geo:
+        merged["networking"]["geo_urns"] = copy.deepcopy(raw_geo)
+
     # Normalize lowercase keys in company_aliases
     raw_aliases = merged["networking"].get("company_aliases") or {}
     merged["networking"]["company_aliases"] = {

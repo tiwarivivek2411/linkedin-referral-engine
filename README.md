@@ -78,7 +78,7 @@ Pick **one** of these three ways:
 ```bash
 python3 fetch_live_jobs.py
 ```
-*(Pass `--skip-linkedin` to query only fast direct ATS APIs without LinkedIn guest job search.)*
+*(Pass `--use-browser` on macOS to query LinkedIn Jobs via your logged-in Chrome tab instead of the guest API, or `--skip-linkedin` to query only fast direct ATS APIs.)*
 
 ### 5. Generate personalized referral drafts
 ```bash
@@ -163,6 +163,7 @@ python3 extract_connections.py --profile candidate_profile.json --max-pages 40
 
 # 3. Fetch live matching jobs
 python3 fetch_live_jobs.py --profile candidate_profile.json
+python3 fetch_live_jobs.py --profile candidate_profile.json --use-browser
 python3 fetch_live_jobs.py --profile candidate_profile.json --skip-linkedin
 python3 fetch_live_jobs.py --profile candidate_profile.json --max-li-companies 25
 

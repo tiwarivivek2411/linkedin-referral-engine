@@ -34,7 +34,7 @@ def load_sent_reply_keys(log_jsonl: str) -> Set[str]:
                 rec = json.loads(line)
             except Exception:
                 continue
-            if rec.get("status") == "SENT":
+            if rec.get("status") in {"SENT", "CONFIRMED_SENT"}:
                 key = (rec.get("profile_url") or rec.get("thread_url") or rec.get("name") or "").strip().rstrip("/")
                 if key:
                     keys.add(key)
@@ -100,9 +100,10 @@ def run_reply_sender(
             print(f"[DRY-RUN {idx}/{len(pending)}] {it.get('name')} @ {it.get('company')} -> {len(it.get('draft', ''))} chars")
         return stats
 
-    tab_id = detect_linkedin_tab(filter_url=filter_url)
-    if not tab_id:
+    detected = detect_linkedin_tab(filter_url=filter_url)
+    if not detected:
         raise RuntimeError(f"No logged-in Chrome tab matching '{filter_url}' found.")
+    tab_id = detected if str(detected).isdigit() else None
 
     resume_path = (profile.get("candidate") or {}).get("resume_path") or ""
     resume_b64: Optional[str] = None
@@ -150,7 +151,7 @@ def run_reply_sender(
             dedup_markers=markers,
         )
         append_reply_log(log_jsonl, it, status, detail, url=final_url or compose_url)
-        if status == "SENT":
+        if status in {"SENT", "CONFIRMED_SENT"}:
             stats["sent"] += 1
             print(f"[{idx}/{len(pending)}] SENT -> {name} ({company})")
         else:

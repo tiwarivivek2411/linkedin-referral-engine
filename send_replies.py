@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from chrome_bridge import detect_linkedin_tab
 from config_loader import load_profile
-from send_referrals import get_profile_compose_url, send_in_composer
+from send_referrals import clean_compose_url, get_profile_compose_url, send_in_composer
 
 
 def load_sent_reply_keys(log_jsonl: str) -> Set[str]:
@@ -121,8 +121,16 @@ def run_reply_sender(
                 append_reply_log(log_jsonl, it, "FAILED", "Missing profile_url and thread_url")
                 stats["failed"] += 1
                 continue
-            compose_url, err = get_profile_compose_url(prof, tab_id=tab_id, filter_url=filter_url)
+            state = get_profile_compose_url(
+                target={"name": name, "profile_url": prof.rstrip("/")},
+                tab_id=tab_id,
+                filter_url=filter_url,
+                excluded_companies=[],
+            )
+            raw_href = state.get("href") if isinstance(state, dict) else None
+            compose_url = clean_compose_url(raw_href) if raw_href else ""
             if not compose_url:
+                err = f"state={state}"
                 append_reply_log(log_jsonl, it, "FAILED", f"Could not resolve compose URL: {err}")
                 stats["failed"] += 1
                 print(f"[{idx}/{len(pending)}] FAIL {name} ({company}): {err}")
